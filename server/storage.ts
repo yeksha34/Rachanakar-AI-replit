@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { 
   users, worlds, bots, botPlatformContent, botImages,
-  type User, type InsertUser, type World, type InsertWorld,
+  type World, type InsertWorld,
   type Bot, type InsertBot, type BotPlatformContent, type InsertBotPlatformContent,
   type BotImage, type InsertBotImage
 } from "@shared/schema";
@@ -21,14 +21,19 @@ export interface IStorage {
   createBot(bot: InsertBot): Promise<Bot>;
   updateBot(id: number, bot: Partial<InsertBot>): Promise<Bot>;
   deleteBot(id: number): Promise<void>;
+  duplicateBot(id: number, userId: string): Promise<Bot>;
 
   // Bot Platform Content
   getBotPlatformContent(botId: number): Promise<BotPlatformContent[]>;
+  getBotPlatformContentByPlatform(botId: number, platform: string): Promise<BotPlatformContent | undefined>;
   upsertBotPlatformContent(content: InsertBotPlatformContent): Promise<BotPlatformContent>;
+  updateBotPlatformContent(id: number, updates: Partial<InsertBotPlatformContent>): Promise<BotPlatformContent>;
 
   // Bot Images
   getBotImages(botId: number): Promise<BotImage[]>;
+  getBotImagesByType(botId: number, type: string): Promise<BotImage | undefined>;
   createBotImage(image: InsertBotImage): Promise<BotImage>;
+  updateBotImage(id: number, updates: Partial<InsertBotImage>): Promise<BotImage>;
   deleteBotImage(id: number): Promise<void>;
 }
 
@@ -73,12 +78,58 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateBot(id: number, bot: Partial<InsertBot>): Promise<Bot> {
-    const [updatedBot] = await db.update(bots).set(bot).where(eq(bots.id, id)).returning();
+    const [updatedBot] = await db.update(bots).set({ ...bot, updatedAt: new Date() }).where(eq(bots.id, id)).returning();
     return updatedBot;
   }
 
   async deleteBot(id: number): Promise<void> {
+    // Cascade delete is handled by database constraints
     await db.delete(bots).where(eq(bots.id, id));
+  }
+
+  async duplicateBot(id: number, userId: string): Promise<Bot> {
+    const original = await this.getBot(id);
+    if (!original) throw new Error("Bot not found");
+
+    // Create new bot with same properties
+    const [newBot] = await db.insert(bots).values({
+      name: `${original.name} (Copy)`,
+      description: original.description,
+      worldName: original.worldName,
+      worldId: original.worldId,
+      userId,
+      personality: original.personality,
+      dialogueStyle: original.dialogueStyle,
+      scenarioHooks: original.scenarioHooks,
+      language: original.language,
+      nsfwText: original.nsfwText,
+      status: 'draft', // New duplicates start as draft
+      tags: original.tags,
+    }).returning();
+
+    // Copy platform content
+    const platformContents = await this.getBotPlatformContent(id);
+    for (const content of platformContents) {
+      await db.insert(botPlatformContent).values({
+        ...content,
+        id: undefined,
+        botId: newBot.id,
+        updatedAt: new Date(),
+      });
+    }
+
+    // Copy images
+    const images = await this.getBotImages(id);
+    for (const image of images) {
+      await db.insert(botImages).values({
+        ...image,
+        id: undefined,
+        botId: newBot.id,
+        updatedAt: new Date(),
+      });
+    }
+
+    return newBot;
   }
 
   // Platform Content
@@ -86,31 +137,53 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(botPlatformContent).where(eq(botPlatformContent.botId, botId));
   }
 
+  async getBotPlatformContentByPlatform(botId: number, platform: string): Promise<BotPlatformContent | undefined> {
+    const [content] = await db.select().from(botPlatformContent)
+      .where(and(eq(botPlatformContent.botId, botId), eq(botPlatformContent.platform, platform)));
+    return content;
+  }
+
   async upsertBotPlatformContent(content: InsertBotPlatformContent): Promise<BotPlatformContent> {
-    // Check if exists
-    const [existing] = await db.select().from(botPlatformContent)
-      .where(and(eq(botPlatformContent.botId, content.botId), eq(botPlatformContent.platform, content.platform)));
+    const existing = await this.getBotPlatformContentByPlatform(content.botId, content.platform);
 
     if (existing) {
-      const [updated] = await db.update(botPlatformContent)
-        .set({ content: content.content, updatedAt: new Date() })
-        .where(eq(botPlatformContent.id, existing.id))
-        .returning();
-      return updated;
+      return await this.updateBotPlatformContent(existing.id, content);
     } else {
       const [newContent] = await db.insert(botPlatformContent).values(content).returning();
       return newContent;
     }
   }
 
+  async updateBotPlatformContent(id: number, updates: Partial<InsertBotPlatformContent>): Promise<BotPlatformContent> {
+    const [updated] = await db.update(botPlatformContent)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(botPlatformContent.id, id))
+      .returning();
+    return updated;
+  }
+
   // Images
   async getBotImages(botId: number): Promise<BotImage[]> {
-    return await db.select().from(botImages).where(eq(botImages.botId, botId));
+    return await db.select().from(botImages).where(eq(botImages.botId, botId)).orderBy(botImages.type);
+  }
+
+  async getBotImagesByType(botId: number, type: string): Promise<BotImage | undefined> {
+    const [image] = await db.select().from(botImages)
+      .where(and(eq(botImages.botId, botId), eq(botImages.type, type)));
+    return image;
   }
 
   async createBotImage(image: InsertBotImage): Promise<BotImage> {
     const [newImage] = await db.insert(botImages).values(image).returning();
     return newImage;
+  }
+
+  async updateBotImage(id: number, updates: Partial<InsertBotImage>): Promise<BotImage> {
+    const [updated] = await db.update(botImages)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(botImages.id, id))
+      .returning();
+    return updated;
   }
 
   async deleteBotImage(id: number): Promise<void> {
