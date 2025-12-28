@@ -1,0 +1,222 @@
+## **Rachanakar – Text-to-App Meta-Prompt**
+
+Design and generate a full-featured multi-platform character, bot, and scenario generation application named **Rachanakar** (displayed as **रचनाकार** in Devanagari).
+The application focuses on **meta-content creation** for existing AI roleplay platforms, not direct chat hosting.
+
+The app must support drafts, versions, shared worlds, NSFW governance, image generation with editable meta-prompts, platform-accurate formatting, and multilingual UI.
+
+---
+
+### **1. Users, Access, and Admin Control**
+
+* Users authenticate into the app and operate in active sessions.
+* A visible Logout button must exist in all primary views and terminate the session.
+* Admins can enable or disable access to prebuilt platforms:
+
+  * Character.AI
+  * Janitor.AI
+  * AI Dungeon
+  * CrushOn.AI
+  * Novel.AI
+* Platforms are fixed. Users cannot add or remove platforms.
+* Users can only generate content for platforms enabled for them.
+
+---
+
+### **2. Bots, Drafts, and Worlds**
+
+* Bots are structured creative entities, not chat sessions.
+* Every bot starts as a **draft** and can be finalized later.
+* Drafts and finalized bots appear together under a single **Bots** section with clear visual indicators.
+* Each bot contains:
+
+  * Name and description
+  * Behavioral definition (personality, dialogue style, scenario hooks)
+  * Platform-specific outputs
+  * Three image types: character, background, scenario
+  * World assignment via a `world_name` field
+  * Language selection (English or Hindi)
+  * NSFW text toggle
+  * NSFW image toggles (per image)
+  * Tags
+  * Version history and changelog
+* Assigning a new `world_name` automatically creates a new world.
+* Bots sharing a world can reuse lore, scenarios, traits, and visual themes.
+* Bots can be duplicated; duplication preserves world assignment and locked elements.
+
+---
+
+### **3. Platform-Specific Content (Accurate and Real)**
+
+For each enabled platform, generate **only inputs that platform actually uses**, formatted and constrained correctly. All outputs must be copy-paste ready.
+
+**Character.AI**
+
+* Name
+* Short Description (plain text)
+* Long Description (plain text or light markdown)
+* Greeting (first message)
+* Optional example dialogues
+  Notes:
+* No per-bot language model selection.
+* Personality and behavior are enforced entirely through written content.
+
+**Janitor.AI**
+
+* Name
+* Personality (markdown)
+* Scenario (markdown)
+* First message / greeting
+* Optional example messages
+  Notes:
+* No user-facing model selection.
+* Tone and behavior are shaped purely by prompt text.
+
+**Novel.AI**
+
+* Character description (long-form prose)
+* Scenario / context block
+* Dialogue style notes
+* Optional lore or memory notes
+  Notes:
+* Language models are selected globally at the user account level.
+* Bot content guides prose generation but does not select models.
+
+**AI Dungeon**
+
+* Character card (structured: traits, goals, personality)
+* Scenario prompt (interactive narrative setup)
+  Notes:
+* Character cards are structured artifacts, not narrative prose.
+
+**CrushOn.AI**
+
+* Target bot definition
+* Introduction (HTML)
+* Scenario (CrushOn custom markdown)
+* Appearance (custom markdown)
+* Personality (custom markdown)
+* Greeting
+* Preferred narrative model or style (only where supported by the platform)
+  Notes:
+* “Model” refers to narration style and tone, not underlying LLM architecture.
+* This affects pacing, voice, and explicitness handling.
+
+Each platform output:
+
+* Includes platform-specific tags
+* Reflects the bot’s NSFW text state
+* Respects character limits and formatting rules
+
+---
+
+### **4. Language Models (Conceptual Use Only)**
+
+Language models are **generation engines**, not characters.
+
+* Do not invent per-bot model selection where platforms do not support it.
+* Behavioral definitions control personality and tone.
+* Model references exist only where platforms explicitly expose them and affect generation style, not identity.
+* Model choice never overrides platform rules or safety constraints.
+
+---
+
+### **5. Images and Meta-Prompts**
+
+Each bot has exactly three image types:
+
+* Character image
+* Background image
+* Scenario image
+
+Image generation rules:
+
+* Image generation follows the NSFW image toggle.
+* NSFW-enabled images may include adult themes but must remain platform- and policy-compliant.
+* NSFW-disabled images must be fully safe-for-work.
+* Under no condition are illegal or disallowed visual elements generated.
+* Background images must stay relevant to the character or scenario.
+* Scenario images may reuse the background image when contextually appropriate.
+
+Each image includes:
+
+* Editable meta-prompt (original text, language, NSFW state, style, tool, parameters)
+* Preview
+* Blur toggle
+* Regenerate button
+* Lock toggle (prevents regeneration)
+
+---
+
+### **6. NSFW and Age Governance**
+
+* Text NSFW toggle affects text only.
+* Image NSFW toggles affect image generation only.
+* Age verification is mandatory.
+* Underage users cannot access NSFW options.
+* Sensitive images are blurred by default where allowed.
+
+---
+
+### **7. Regeneration and Locks**
+
+* A “Regenerate All” action regenerates all unlocked content:
+
+  * Platform outputs
+  * Behavioral text
+  * Images
+* Locked components must remain unchanged.
+* Individual components can be regenerated independently.
+* World-level reuse and consistency must be preserved during regeneration.
+
+---
+
+### **8. Language and Tags**
+
+* Bot content language can be English or Hindi.
+* UI language is independent and fully translatable.
+* Generated content must match the selected bot language.
+* Platform-specific notes explain Hindi support where relevant.
+* Tags exist at two levels:
+
+  * Global bot tags
+  * Platform-specific tags
+* Tags influence text generation and image prompts.
+
+---
+
+### **9. UI and Navigation**
+
+* Navigation includes:
+
+  * Dashboard
+  * Bot Generator
+  * World / Bots / Drafts
+  * Models
+  * Settings
+  * Docs
+* Navigation reflects admin-enabled platforms.
+* Platform outputs are displayed in a 3×2 grid.
+* Each platform card can be enlarged to view full content, images, tags, and meta-prompts.
+
+---
+
+### **10. Exports**
+
+* Support export in Markdown, HTML, and bundled formats.
+* Include a human-readable README.md with:
+
+  * App name (Rachanakar / रचनाकार)
+  * Creator metadata
+  * Bot metadata (status, world, language, NSFW states)
+  * Enabled platforms
+  * Export contents overview
+  * Policy and compliance notes
+* All exports include:
+
+  * Platform outputs
+  * Images and their meta-prompts
+  * Tags and color palettes
+  * Tool and model references where applicable
+
+---
